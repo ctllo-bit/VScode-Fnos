@@ -28,10 +28,11 @@ func main() {
 	backend := &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			path := pr.In.URL.Path
-			if strings.HasPrefix(path, *prefix) { // 处理路径前缀剥离
-				path = strings.TrimPrefix(path, *prefix)
-				if !strings.HasPrefix(path, "/") {
-					path = "/" + path
+			if trimmed, found := strings.CutPrefix(path, *prefix); found {
+				if trimmed == "" || trimmed[0] != '/' {
+					path = "/" + trimmed
+				} else {
+					path = trimmed
 				}
 			}
 
@@ -44,8 +45,8 @@ func main() {
 
 			// 当 Origin 不为空时：触发了 WebSocket 握手或 API 提交
 			if origin := pr.In.Header.Get("Origin"); origin != "" {
-				u, err := url.Parse(origin)
-				if err == nil {
+				if u, err := url.Parse(origin); err == nil && u.Host != "" {
+					pr.Out.Header.Set("X-Forwarded-Proto", u.Scheme)
 					pr.Out.Header.Set("X-Forwarded-Host", u.Host)
 				}
 			}
@@ -55,9 +56,10 @@ func main() {
 				var d net.Dialer
 				return d.DialContext(ctx, "unix", *codeServerSocket)
 			},
-			MaxIdleConns:          100,
+			MaxIdleConns:          500,
+			MaxIdleConnsPerHost:   200,
 			IdleConnTimeout:       90 * time.Second,
-			ExpectContinueTimeout: 1 * time.Second, // 优化对 100-continue 响应的处理
+			ExpectContinueTimeout: 1 * time.Second,
 		},
 		ModifyResponse: func(r *http.Response) error {
 			// 修改重定向 Header 加上 Prefix
