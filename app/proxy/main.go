@@ -27,27 +27,26 @@ func main() {
 
 	backend := &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
-			// 处理路径前缀剥离
 			path := pr.In.URL.Path
-			if strings.HasPrefix(path, *prefix) {
+			if strings.HasPrefix(path, *prefix) { // 处理路径前缀剥离
 				path = strings.TrimPrefix(path, *prefix)
 				if !strings.HasPrefix(path, "/") {
 					path = "/" + path
 				}
 			}
 
-			// 设置目标 Scheme 和 Host
-			pr.Out.URL.Scheme = "http"
-			pr.Out.URL.Host = "unix"
-			pr.Out.URL.Path = path
-			// 自动处理 X-Forwarded-* 头
-			pr.SetXForwarded()
+			pr.Out.URL.Path = path  //修改后的 path 要赋值给 Out.URL
+			pr.Out.URL.RawPath = "" //显式清空 RawPath，防止含有 %20, %2F 等特殊字符的 URL 仍然使用旧路径
+
+			pr.Out.URL.Scheme = "http" // 设置 Scheme
+			pr.Out.URL.Host = "unix"   // 设置 Host
+			pr.SetXForwarded()         // 自动处理 X-Forwarded-* 头
 
 			// 当 Origin 不为空时：触发了 WebSocket 握手或 API 提交
 			if origin := pr.In.Header.Get("Origin"); origin != "" {
-				if u, err := url.Parse(origin); err == nil && u.Host != "" {
-					u.Host = pr.In.Host
-					pr.Out.Header.Set("Origin", u.String())
+				u, err := url.Parse(origin)
+				if err == nil {
+					pr.Out.Header.Set("X-Forwarded-Host", u.Host)
 				}
 			}
 		},
@@ -96,8 +95,17 @@ func main() {
 		log.Printf("warning: failed to set socket permissions: %v", err)
 	}
 
+	// 包装 handler：无尾斜杠时 301 重定向到带尾斜杠版本，避免在 /app/coder 下错误拼接路径为 /app/...
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == *prefix {
+			http.Redirect(w, r, *prefix+"/", http.StatusMovedPermanently)
+			return
+		}
+		backend.ServeHTTP(w, r)
+	})
+
 	server := &http.Server{
-		Handler: backend,
+		Handler: handler,
 		// 设置读取请求头的超时时间，防止 Slowloris 攻击。
 		// 注意：千万不要设置 ReadTimeout/WriteTimeout，否则会切断 code-server 的 WebSocket。
 		ReadHeaderTimeout: 5 * time.Second,

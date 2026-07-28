@@ -4,21 +4,21 @@
             "title": "coder 桌面版",
             "icon": "images/icon_{0}.png",
             "type": "iframe",
-            "protocol": "http",
+            "protocol": "",
             "gatewaySocket": "coder-proxy.sock",
             "gatewayPrefix": "/app/coder",
-            "url": "/app/coder/",
+            "url": "/app/coder",
             "allUsers": false
         },
         "coder.Application": {
             "title": "coder 外链版",
             "icon": "images/code_icon_{0}.png",
             "type": "url",
-            "protocol": "http",
+            "protocol": "",
             "gatewaySocket": "coder-proxy.sock",
             "gatewayPrefix": "/app/coder",
-            "url": "/app/coder/",
-            "allUsers": true
+            "url": "/app/coder",
+            "allUsers": false
         }
     }
 }
