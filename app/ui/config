@@ -7,7 +7,7 @@
             "protocol": "",
             "gatewaySocket": "coder-proxy.sock",
             "gatewayPrefix": "/app/coder",
-            "url": "/app/coder",
+            "url": "/app/coder/",
             "allUsers": false
         },
         "coder.Application": {
@@ -17,7 +17,7 @@
             "protocol": "",
             "gatewaySocket": "coder-proxy.sock",
             "gatewayPrefix": "/app/coder",
-            "url": "/app/coder",
+            "url": "/app/coder/",
             "allUsers": false
         }
     }

@@ -36,20 +36,9 @@ func main() {
 				}
 			}
 
-			pr.Out.URL.Path = path  //修改后的 path 要赋值给 Out.URL
-			pr.Out.URL.RawPath = "" //显式清空 RawPath，防止含有 %20, %2F 等特殊字符的 URL 仍然使用旧路径
-
-			pr.Out.URL.Scheme = "http" // 设置 Scheme
-			pr.Out.URL.Host = "unix"   // 设置 Host
-			pr.SetXForwarded()         // 自动处理 X-Forwarded-* 头
-
-			// 当 Origin 不为空时：触发了 WebSocket 握手或 API 提交
-			if origin := pr.In.Header.Get("Origin"); origin != "" {
-				if u, err := url.Parse(origin); err == nil && u.Host != "" {
-					pr.Out.Header.Set("X-Forwarded-Proto", u.Scheme)
-					pr.Out.Header.Set("X-Forwarded-Host", u.Host)
-				}
-			}
+			pr.Out.Header = pr.In.Header.Clone() // 拷贝修正后 Header传送给code-server
+			pr.Out.URL.Path = path               //修改后的 path 要赋值给 Out.URL
+			pr.Out.URL.RawPath = ""              //显式清空 RawPath，防止含有 %20, %2F 等特殊字符的 URL 仍然使用旧路径
 		},
 		Transport: &http.Transport{
 			DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
@@ -99,10 +88,19 @@ func main() {
 
 	// 包装 handler：无尾斜杠时 301 重定向到带尾斜杠版本，避免在 /app/coder 下错误拼接路径为 /app/...
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == *prefix {
-			http.Redirect(w, r, *prefix+"/", http.StatusMovedPermanently)
-			return
+		// WebSocket 请求，从 Origin 中解析并提取出 X-Forwarded-Proto 和 X-Forwarded-Host 是解决 WebSocket 跨域和 code-server 校验失败
+		if r.Header.Get("Upgrade") == "websocket" || strings.Contains(strings.ToLower(r.Header.Get("Connection")), "upgrade") {
+			origin := r.Header.Get("Origin")
+			// 解析 Origin URL
+			u, err := url.Parse(origin)
+			if err != nil || u.Host == "" {
+				return
+			}
+			r.Header.Set("X-Forwarded-Proto", u.Scheme)
+			r.Header.Set("X-Forwarded-Host", u.Host)
 		}
+		r.URL.Scheme = "http" // 设置 Scheme
+		r.URL.Host = "unix"   // 设置 Host
 		backend.ServeHTTP(w, r)
 	})
 
