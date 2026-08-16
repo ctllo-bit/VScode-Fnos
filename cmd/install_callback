@@ -131,20 +131,48 @@ cert: false
 EOF
 sudo chown -R 1000:1001 "${DATA_PATH}"
 
-log_msg "正在创建 systemd 服务文件..."
+log_msg "正在创建 code-server 服务文件..."
 sudo tee "/etc/systemd/system/code-server.service" > /dev/null <<EOF
 [Unit]
 Description=code-server
 After=network.target
 [Service]
 Type=simple
-Restart=always
+
 User=1000
 Group=1001
+
+Restart=always
+RestartSec=3
+
 ExecStart=/opt/code-server/bin/code-server \
     --config /var/apps/coder/shares/coder/.config/code-server/config.yaml \
     --user-data-dir /var/apps/coder/shares/coder/code-server \
     ${wizard_work_path}
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+log_msg "正在创建 proxy 服务文件..."
+sudo tee "/etc/systemd/system/coder-proxy.service" > /dev/null <<EOF
+[Unit]
+Description=coder-proxy
+After=code-server.service
+Requires=code-server.service
+
+[Service]
+Type=simple
+User=1000
+Group=1001
+
+Restart=always
+RestartSec=3
+
+ExecStart=${TRIM_APPDEST}/bin/coder-proxy \
+    -socket ${TRIM_PKGVAR}/code-server.sock \
+    -prefix /app/coder
+
 [Install]
 WantedBy=multi-user.target
 EOF
@@ -153,10 +181,12 @@ EOF
 echo "AllowTcpForwarding yes" | sudo tee /etc/ssh/sshd_config.d/trim_sshd.conf
 
 # 启动服务
-sudo systemctl enable code-server
-sudo systemctl start code-server
+sudo systemctl daemon-reload
+sudo systemctl enable code-server.service
+sudo systemctl enable coder-proxy.service
+
+sudo systemctl start coder-proxy.service
 sudo systemctl restart sshd
 
 log_msg "code-server 安装完成。"
-
 exit 0
