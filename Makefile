@@ -9,7 +9,6 @@ BIN_DIR = app/bin
 GO_ENV = CGO_ENABLED=0 GOOS=linux GOARCH=$(ARCH)
 
 build:
-	@rm -f $(BIN_DIR)/*
 	@rm -f coder-*.fpk
 
 	@echo "==> golang编译 linux-$(ARCH)..."
@@ -22,6 +21,7 @@ build:
 	@echo "==> 正在打包 fpk..."
 	@fnpack build
 	@mv coder.fpk coder-$(ARCH).fpk
+	@rm -f $(BIN_DIR)/*
 	@cp coder-$(ARCH).fpk /vol1/1000/
 
 clean:

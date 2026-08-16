@@ -2,6 +2,10 @@
 DATA_PATH="${TRIM_DATA_SHARE_PATHS%%:*}"
 INSTALL_TARGETDIR="/opt/code-server"
 
+log_msg() {
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "${DATA_PATH}/info.log"
+}
+
 #获取处理器架构
 ARCH=""
 case "${TRIM_SYS_ARCH}" in
@@ -19,10 +23,6 @@ case "${TRIM_SYS_ARCH}" in
         exit 1
         ;;
 esac
-
-log_msg() {
-    echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "${DATA_PATH}/info.log"
-}
 
 patch_product_json() {
     if ! command -v jq >/dev/null 2>&1; then
@@ -69,6 +69,23 @@ download_latest() {
     return 0
 }
 
+generate_auth_config() {
+    local password
+    password="$(echo -n "${wizard_password}" | xargs)"
+    if [ -z "$password" ]; then
+        AUTH_CONF="auth: none"
+        return 0
+    fi
+
+    local hash
+    hash=$("${TRIM_APPDEST}/bin/coder-hash" "$password")
+    if [ $? -ne 0 ]; then
+        log_msg "failed to generate password hash"
+        return 1
+    fi
+    AUTH_CONF="auth: password
+hashed-password: \"${hash}\""
+}
 
 log_msg "开始安装 code-server"
 
@@ -106,32 +123,16 @@ sudo mv code-server "$INSTALL_TARGETDIR" || {
 sudo chmod -R a+rX "$INSTALL_TARGETDIR"
 sudo ln -s /opt/code-server/bin/code-server /usr/local/bin/coder
 
-
-# 清理前后空格
-PASSWORD="$(echo -n "${wizard_password}" | xargs)"
-CONFIG_PATH="${DATA_PATH}/.config/code-server"
-
-if [ -z "$PASSWORD" ]; then
-    AUTH_CONF="auth: none"
-else
-    HASH=$("${TRIM_APPDEST}/bin/coder-hash" "$PASSWORD")
-    if [ $? -ne 0 ]; then
-        log_msg "failed to generate password hash"
-        exit 1
-    fi
-    AUTH_CONF="auth: password
-hashed-password: \"$HASH\""
-fi
-
-mkdir -p "$CONFIG_PATH"  
-sudo cat > "${CONFIG_PATH}/config.yaml" <<EOF
+log_msg "创建 code-server 配置文件..."
+mkdir -p "${DATA_PATH}/.config/code-server"
+generate_auth_config || exit 1
+sudo cat > "${DATA_PATH}/.config/code-server/config.yaml" <<EOF
 socket: /var/apps/coder/var/code-server.sock
 ${AUTH_CONF}
 cert: false
 EOF
-sudo chown -R 1000:1001 "${DATA_PATH}"
 
-log_msg "正在创建 code-server 服务文件..."
+log_msg "正在创建 code-server 服务..."
 sudo tee "/etc/systemd/system/code-server.service" > /dev/null <<EOF
 [Unit]
 Description=code-server
@@ -154,7 +155,7 @@ ExecStart=/opt/code-server/bin/code-server \
 WantedBy=multi-user.target
 EOF
 
-log_msg "正在创建 proxy 服务文件..."
+log_msg "正在创建 proxy 服务..."
 sudo tee "/etc/systemd/system/coder-proxy.service" > /dev/null <<EOF
 [Unit]
 Description=coder-proxy
@@ -179,6 +180,9 @@ EOF
 
 # 覆写配置,让桌面vscode可以remote connect
 echo "AllowTcpForwarding yes" | sudo tee /etc/ssh/sshd_config.d/trim_sshd.conf
+# 配置所有都
+sudo chown -R 1000:1001 "${DATA_PATH}"
+sudo chown -R 1000:1001 "${TRIM_APPDEST}"
 
 # 启动服务
 sudo systemctl daemon-reload
