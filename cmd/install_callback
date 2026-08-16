@@ -139,11 +139,12 @@ After=network.target
 [Service]
 Type=simple
 Restart=always
-ExecStart=/opt/code-server/bin/code-server \
-    --config /var/apps/coder/shares/coder/.config/code-server/config.yaml \
-    --user-data-dir /var/apps/coder/shares/coder/code-server
 User=1000
 Group=1001
+ExecStart=/opt/code-server/bin/code-server \
+    --config /var/apps/coder/shares/coder/.config/code-server/config.yaml \
+    --user-data-dir /var/apps/coder/shares/coder/code-server \
+    ${wizard_work_path}
 [Install]
 WantedBy=multi-user.target
 EOF
