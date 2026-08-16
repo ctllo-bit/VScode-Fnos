@@ -1,7 +1,6 @@
 #!/bin/bash
-LOG_FILE="${TRIM_DATA_SHARE_PATHS%%:*}/info.log"
+DATA_PATH="${TRIM_DATA_SHARE_PATHS%%:*}"
 INSTALL_TARGETDIR="/opt/code-server"
-CODER_WORKSPACEDIR="/vol1/1000/VscodeProject"
 
 #获取处理器架构
 ARCH=""
@@ -21,9 +20,8 @@ case "${TRIM_SYS_ARCH}" in
         ;;
 esac
 
-### This script is called after the user installs the application.
 log_msg() {
-    echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> ${LOG_FILE}
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "${DATA_PATH}/info.log"
 }
 
 patch_product_json() {
@@ -32,7 +30,7 @@ patch_product_json() {
         return 1
     fi
 
-    local FILE_PATH="${CODER_WORKSPACEDIR}/code-server/lib/vscode/product.json"
+    local FILE_PATH="${wizard_work_path}/code-server/lib/vscode/product.json"
     jq '
         .linkProtectionTrustedDomains = [
         "https://open-vsx.org",
@@ -66,7 +64,7 @@ download_latest() {
         log_msg "下载失败"
         return 1
     }
-    log_msg "最新版本下载完成: ${CODER_WORKSPACEDIR}/$DICT_FILE"
+    log_msg "最新版本下载完成: ${wizard_work_path}/$DICT_FILE"
 
     return 0
 }
@@ -74,12 +72,12 @@ download_latest() {
 
 log_msg "开始安装 code-server"
 
-cd $CODER_WORKSPACEDIR || {
-    log_msg "无法进入 ${CODER_WORKSPACEDIR}"
+cd "${wizard_work_path}" || {
+    log_msg "无法进入 ${wizard_work_path}"
     exit 1
 }
 
-files=("$CODER_WORKSPACEDIR"/code-server-*-linux-${ARCH}.tar.gz)
+files=("${wizard_work_path}"/code-server-*-linux-${ARCH}.tar.gz)
 
 if [ -e "${files[0]}" ]; then
     log_msg "发现压缩包: ${files[0]}"
@@ -97,6 +95,7 @@ tar -xzf code-server-*-linux-${ARCH}.tar.gz || {
     exit 1
 }
 mv code-server-*-linux-${ARCH} code-server 
+patch_product_json
 # rm code-server-*-linux-${ARCH}.tar.gz
 
 log_msg "解压完成，正在移动文件到：$INSTALL_TARGETDIR..."
@@ -108,13 +107,29 @@ sudo chmod -R a+rX "$INSTALL_TARGETDIR"
 sudo ln -s /opt/code-server/bin/code-server /usr/local/bin/coder
 
 
-# 配置code-server文件
-CONFIG_FILE="/var/apps/coder/etc/config.yaml"
-cat > "$CONFIG_FILE" <<EOF
+# 清理前后空格
+PASSWORD="$(echo -n "${wizard_password}" | xargs)"
+CONFIG_PATH="${DATA_PATH}/.config/code-server"
+
+if [ -z "$PASSWORD" ]; then
+    AUTH_CONF="auth: none"
+else
+    HASH=$("${TRIM_APPDEST}/bin/coder-hash" "$PASSWORD")
+    if [ $? -ne 0 ]; then
+        log_msg "failed to generate password hash"
+        exit 1
+    fi
+    AUTH_CONF="auth: password
+hashed-password: \"$HASH\""
+fi
+
+mkdir -p "$CONFIG_PATH"  
+sudo cat > "${CONFIG_PATH}/config.yaml" <<EOF
 socket: /var/apps/coder/var/code-server.sock
-auth: none
+${AUTH_CONF}
 cert: false
 EOF
+sudo chown -R 1000:1001 "${DATA_PATH}"
 
 log_msg "正在创建 systemd 服务文件..."
 sudo tee "/etc/systemd/system/code-server.service" > /dev/null <<EOF
@@ -125,8 +140,8 @@ After=network.target
 Type=simple
 Restart=always
 ExecStart=/opt/code-server/bin/code-server \
-    --config /var/apps/coder/etc/config.yaml \
-    --user-data-dir /var/apps/coder/var/data
+    --config /var/apps/coder/shares/coder/.config/code-server/config.yaml \
+    --user-data-dir /var/apps/coder/shares/coder/code-server
 User=1000
 Group=1001
 [Install]

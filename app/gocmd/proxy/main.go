@@ -82,7 +82,7 @@ func main() {
 	// 利用 defer 确保退出或 panic 时都能安全清理 Socket
 	defer os.RemoveAll(*proxySocket)
 
-	if err := os.Chmod(*proxySocket, 0666); err != nil {
+	if err := os.Chmod(*proxySocket, 0660); err != nil {
 		log.Printf("warning: failed to set socket permissions: %v", err)
 	}
 
