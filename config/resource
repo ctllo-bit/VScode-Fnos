@@ -12,26 +12,6 @@
                         "coder"
                     ]
                 }
-            },
-            {
-                "name": "coder/.config",
-                "permission":
-                {
-                    "rw":
-                    [
-                        "coder"
-                    ]
-                }
-            },
-            {
-                "name": "coder/code-server",
-                "permission":
-                {
-                    "rw":
-                    [
-                        "coder"
-                    ]
-                }
             }
         ]
     }

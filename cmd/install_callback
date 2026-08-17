@@ -123,10 +123,14 @@ sudo mv code-server "$INSTALL_TARGETDIR" || {
 sudo chmod -R a+rX "$INSTALL_TARGETDIR"
 sudo ln -s /opt/code-server/bin/code-server /usr/local/bin/coder
 
-log_msg "创建 code-server 配置文件..."
+log_msg "生成应用配置目录..."
+mkdir -p "${DATA_PATH}/code-server"
 mkdir -p "${DATA_PATH}/.config/code-server"
+
+log_msg "创建 code-server 配置文件..."
 generate_auth_config || exit 1
 sudo cat > "${DATA_PATH}/.config/code-server/config.yaml" <<EOF
+user-data-dir: /var/apps/coder/shares/coder/code-server
 ${AUTH_CONF}
 cert: false
 EOF
@@ -148,8 +152,7 @@ RuntimeDirectory=code-server
 RuntimeDirectoryMode=0750
 ExecStart=/opt/code-server/bin/code-server \
     --socket /run/code-server/code-server.sock \
-    --config /var/apps/coder/shares/coder/.config/code-server/config.yaml \
-    --user-data-dir /var/apps/coder/shares/coder/code-server \
+    --config ${DATA_PATH}/.config/code-server/config.yaml \
     ${wizard_work_path}
 
 [Install]
@@ -172,7 +175,7 @@ RestartSec=3
 
 ExecStart=${TRIM_APPDEST}/bin/coder-proxy \
     -socket /run/code-server/code-server.sock \
-    -proxy-socket /var/apps/coder/target/coder-proxy.sock \
+    -proxy-socket ${TRIM_APPDEST}/coder-proxy.sock \
     -prefix /app/coder
 
 [Install]
@@ -189,8 +192,6 @@ sudo chown -R 1000:1001 "${TRIM_APPDEST}"
 sudo systemctl daemon-reload
 sudo systemctl enable code-server.service
 sudo systemctl enable coder-proxy.service
-
-sudo systemctl start coder-proxy.service
 sudo systemctl restart sshd
 
 log_msg "code-server 安装完成。"
