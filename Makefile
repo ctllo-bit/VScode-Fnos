@@ -22,6 +22,7 @@ build:
 	@fnpack build
 	@mv coder.fpk coder-$(ARCH).fpk
 	@rm -f $(BIN_DIR)/*
+	@rm -f /vol1/1000/coder-*.fpk
 	@cp coder-$(ARCH).fpk /vol1/1000/
 
 clean:

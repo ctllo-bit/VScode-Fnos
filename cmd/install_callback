@@ -127,7 +127,6 @@ log_msg "创建 code-server 配置文件..."
 mkdir -p "${DATA_PATH}/.config/code-server"
 generate_auth_config || exit 1
 sudo cat > "${DATA_PATH}/.config/code-server/config.yaml" <<EOF
-socket: /var/apps/coder/var/code-server.sock
 ${AUTH_CONF}
 cert: false
 EOF
@@ -137,16 +136,18 @@ sudo tee "/etc/systemd/system/code-server.service" > /dev/null <<EOF
 [Unit]
 Description=code-server
 After=network.target
+
 [Service]
 Type=simple
-
 User=1000
 Group=1001
-
 Restart=always
 RestartSec=3
 
+RuntimeDirectory=code-server
+RuntimeDirectoryMode=0750
 ExecStart=/opt/code-server/bin/code-server \
+    --socket /run/code-server/code-server.sock \
     --config /var/apps/coder/shares/coder/.config/code-server/config.yaml \
     --user-data-dir /var/apps/coder/shares/coder/code-server \
     ${wizard_work_path}
@@ -166,12 +167,12 @@ Requires=code-server.service
 Type=simple
 User=1000
 Group=1001
-
 Restart=always
 RestartSec=3
 
 ExecStart=${TRIM_APPDEST}/bin/coder-proxy \
-    -socket ${TRIM_PKGVAR}/code-server.sock \
+    -socket /run/code-server/code-server.sock \
+    -proxy-socket /var/apps/coder/target/coder-proxy.sock \
     -prefix /app/coder
 
 [Install]
@@ -180,7 +181,7 @@ EOF
 
 # 覆写配置,让桌面vscode可以remote connect
 echo "AllowTcpForwarding yes" | sudo tee /etc/ssh/sshd_config.d/trim_sshd.conf
-# 配置所有都
+# 修正目录的所有者
 sudo chown -R 1000:1001 "${DATA_PATH}"
 sudo chown -R 1000:1001 "${TRIM_APPDEST}"
 
