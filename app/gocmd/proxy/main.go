@@ -88,16 +88,12 @@ func main() {
 
 	// 包装 handler：无尾斜杠时 301 重定向到带尾斜杠版本，避免在 /app/coder 下错误拼接路径为 /app/...
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// WebSocket 请求，从 Origin 中解析并提取出 X-Forwarded-Proto 和 X-Forwarded-Host 是解决 WebSocket 跨域和 code-server 校验失败
-		if r.Header.Get("Upgrade") == "websocket" || strings.Contains(strings.ToLower(r.Header.Get("Connection")), "upgrade") {
+		if r.Header.Get("Sec-WebSocket-Key") != "" {
 			origin := r.Header.Get("Origin")
-			// 解析 Origin URL
-			u, err := url.Parse(origin)
-			if err != nil || u.Host == "" {
-				return
+			if u, err := url.Parse(origin); err == nil && u.Host != "" {
+				r.Header.Set("X-Forwarded-Proto", u.Scheme)
+				r.Header.Set("X-Forwarded-Host", u.Host)
 			}
-			r.Header.Set("X-Forwarded-Proto", u.Scheme)
-			r.Header.Set("X-Forwarded-Host", u.Host)
 		}
 		r.URL.Scheme = "http" // 设置 Scheme
 		r.URL.Host = "unix"   // 设置 Host
