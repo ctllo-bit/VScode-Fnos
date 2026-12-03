@@ -2,17 +2,16 @@
 
 case "$1" in
 start)
-    systemctl start coder-proxy.service
+    systemctl start code-server.service
     exit 0
     ;;
 stop)
-    systemctl stop coder-proxy.service
     systemctl stop code-server.service
     exit 0
     ;;
 
 status)
-    if systemctl is-active --quiet coder-proxy.service; then
+    if systemctl is-active --quiet code-server.service; then
         exit 0
     else
         exit 3

@@ -148,51 +148,17 @@ Group=1001
 Restart=always
 RestartSec=3
 
-RuntimeDirectory=code-server
-RuntimeDirectoryMode=0750
-ExecStart=/opt/code-server/bin/code-server \
-    --socket /run/code-server/code-server.sock \
-    --config ${DATA_PATH}/.config/code-server/config.yaml \
-    ${wizard_work_path}
+ExecStart=/opt/code-server/lib/node /opt/code-server/lib/vscode/out/server-main.js \
+    --socket-path ${TRIM_APPDEST}/coder-proxy.sock \
+    --server-base-path /app/coder --without-connection-token --accept-server-license-terms
 
 [Install]
 WantedBy=multi-user.target
 EOF
-
-log_msg "正在创建 proxy 服务..."
-sudo tee "/etc/systemd/system/coder-proxy.service" > /dev/null <<EOF
-[Unit]
-Description=coder-proxy
-After=code-server.service
-Requires=code-server.service
-
-[Service]
-Type=simple
-User=1000
-Group=1001
-Restart=always
-RestartSec=3
-
-ExecStart=${TRIM_APPDEST}/bin/coder-proxy \
-    -socket /run/code-server/code-server.sock \
-    -proxy-socket ${TRIM_APPDEST}/coder-proxy.sock \
-    -prefix /app/coder
-
-[Install]
-WantedBy=multi-user.target
-EOF
-
-# 覆写配置,让桌面vscode可以remote connect
-echo "AllowTcpForwarding yes" | sudo tee /etc/ssh/sshd_config.d/trim_sshd.conf
-# 修正目录的所有者
-sudo chown -R 1000:1001 "${DATA_PATH}"
-sudo chown -R 1000:1001 "${TRIM_APPDEST}"
 
 # 启动服务
 sudo systemctl daemon-reload
 sudo systemctl enable code-server.service
-sudo systemctl enable coder-proxy.service
-sudo systemctl restart sshd
 
 log_msg "code-server 安装完成。"
 exit 0
