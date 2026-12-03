@@ -1,30 +1,30 @@
-.PHONY: amd arm build clean
+ .DEFAULT_GOAL := run
 
-amd:
-	$(MAKE) build ARCH=amd64
-arm:
-	$(MAKE) build ARCH=arm64
+.PHONY: build clean run
 
-BIN_DIR = app/bin
-GO_ENV = CGO_ENABLED=0 GOOS=linux GOARCH=$(ARCH)
+APP_NAME = coder
+APP_ARCH = amd64
+FPK_FILE = $(APP_NAME).fpk
+GO_ENV = CGO_ENABLED=0 GOOS=linux GOARCH=$(APP_ARCH)
+
+clean:
+	@echo "==> 正在清理 fpk..."
+	@rm -f $(FPK_FILE)
 
 build:
-	@rm -f coder-*.fpk
-
-	@echo "==> golang编译 linux-$(ARCH)..."
+	@echo "==> golang编译 linux-$(APP_ARCH)..."
 	@cd app/gocmd/installer && \
 	$(GO_ENV) go build -o ../../bin/coder-hash .
 
-	@cd app/gocmd/proxy && \
-	$(GO_ENV) go build -o ../../bin/coder-proxy .
-
 	@echo "==> 正在打包 fpk..."
-	@fnpack build
-	@mv coder.fpk coder-$(ARCH).fpk
-	@rm -f $(BIN_DIR)/*
-	@rm -f /vol1/1000/coder-*.fpk
-	@cp coder-$(ARCH).fpk /vol1/1000/
+	@fnpack build --nosign
 
-clean:
-	@rm -f $(BIN_DIR)/*
-	@rm -f coder-*.fpk
+# 打包 → 卸载旧版本 → 安装新版本 → 清理安装包
+run: build
+	@echo "==> 正在卸载旧版本..."
+	@sudo appcenter-cli uninstall $(APP_NAME) || true
+	@echo "==> 正在安装新版本..."
+	@sudo appcenter-cli install-fpk $(FPK_FILE) --env config.env
+	@echo "==> 安装完成!"
+	@$(MAKE) clean
+	@echo "==> 全部完成!"
