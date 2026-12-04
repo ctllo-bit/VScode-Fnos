@@ -5,9 +5,9 @@
             "icon": "images/icon_{0}.png",
             "type": "iframe",
             "protocol": "",
-            "gatewaySocket": "coder-proxy.sock",
+            "gatewaySocket": "code-server.sock",
             "gatewayPrefix": "/app/coder",
-            "url": "/app/coder/",
+            "url": "/app/coder",
             "allUsers": false
         },
         "coder.Application": {
@@ -15,9 +15,9 @@
             "icon": "images/code_icon_{0}.png",
             "type": "url",
             "protocol": "",
-            "gatewaySocket": "coder-proxy.sock",
+            "gatewaySocket": "code-server.sock",
             "gatewayPrefix": "/app/coder",
-            "url": "/app/coder/",
+            "url": "/app/coder",
             "allUsers": false
         }
     }
