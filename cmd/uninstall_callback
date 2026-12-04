@@ -8,14 +8,12 @@ log_msg() {
 
 log_msg "开始卸载 code-server..."
 
-if systemctl is-enabled --quiet code-server.service || systemctl is-enabled --quiet coder-proxy.service; then
+if systemctl is-enabled --quiet code-server.service; then
     log_msg "禁用 code-server 服务..."
-    sudo systemctl disable coder-proxy.service 2>/dev/null
     sudo systemctl disable code-server.service 2>/dev/null
 fi
 
 # 移除 Systemd 服务文件
-sudo rm -f /etc/systemd/system/coder-proxy.service
 sudo rm -f /etc/systemd/system/code-server.service
 sudo systemctl daemon-reload
 
