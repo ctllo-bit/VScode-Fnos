@@ -123,9 +123,10 @@ RestartSec=3
 ExecStart=/opt/code-server/lib/node /opt/code-server/lib/vscode/out/server-main.js \
     --socket-path ${TRIM_APPDEST}/code-server.sock \
     --server-base-path /app/coder \
-    --default-folder ${wizard_work_path} \
-    --server-data-dir /var/apps/coder/shares/coder/code-server \
-    --without-connection-token --accept-server-license-terms 
+    --without-connection-token \
+    --accept-server-license-terms \
+    --server-data-dir ${DATA_PATH}/code-server \
+    --default-folder ${wizard_work_path}
 
 [Install]
 WantedBy=multi-user.target
