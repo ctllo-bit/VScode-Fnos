@@ -11,6 +11,7 @@ clean:
 	@echo "==> 正在清理 fpk..."
 	@rm -f $(FPK_FILE)
 
+# 打包 → 清理go编译产物
 build:
 	@echo "==> golang编译 linux-$(APP_ARCH)..."
 	@cd app/gocmd/installer && \
@@ -18,6 +19,9 @@ build:
 
 	@echo "==> 正在打包 fpk..."
 	@fnpack build --nosign
+
+	@rm -f app/bin/coder-hash
+	@echo "==> 打包完成!"
 
 # 打包 → 卸载旧版本 → 安装新版本 → 清理安装包
 run: build
