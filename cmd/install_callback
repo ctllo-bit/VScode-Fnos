@@ -69,24 +69,6 @@ download_latest() {
     return 0
 }
 
-generate_auth_config() {
-    local password
-    password="$(echo -n "${wizard_password}" | xargs)"
-    if [ -z "$password" ]; then
-        AUTH_CONF="auth: none"
-        return 0
-    fi
-
-    local hash
-    hash=$("${TRIM_APPDEST}/bin/coder-hash" "$password")
-    if [ $? -ne 0 ]; then
-        log_msg "failed to generate password hash"
-        return 1
-    fi
-    AUTH_CONF="auth: password
-hashed-password: \"${hash}\""
-}
-
 log_msg "开始安装 code-server"
 
 cd "${wizard_work_path}" || {
@@ -125,15 +107,6 @@ sudo ln -s /opt/code-server/bin/code-server /usr/local/bin/coder
 
 log_msg "生成应用配置目录..."
 mkdir -p "${DATA_PATH}/code-server"
-mkdir -p "${DATA_PATH}/.config/code-server"
-
-log_msg "创建 code-server 配置文件..."
-generate_auth_config || exit 1
-sudo cat > "${DATA_PATH}/.config/code-server/config.yaml" <<EOF
-user-data-dir: /var/apps/coder/shares/coder/code-server
-${AUTH_CONF}
-cert: false
-EOF
 
 log_msg "正在创建 code-server 服务..."
 sudo tee "/etc/systemd/system/code-server.service" > /dev/null <<EOF
@@ -151,7 +124,8 @@ RestartSec=3
 ExecStart=/opt/code-server/lib/node /opt/code-server/lib/vscode/out/server-main.js \
     --socket-path ${TRIM_APPDEST}/code-server.sock \
     --server-base-path /app/coder \
-    --server-data-dir /var/apps/coder/shares/coder/code-server --without-connection-token
+    --server-data-dir /var/apps/coder/shares/coder/code-server \
+    --without-connection-token
 
 [Install]
 WantedBy=multi-user.target
