@@ -74,46 +74,25 @@ get_tar_topdir() {
         awk -F '/' 'NF > 1 && $1 != "" {print $1; exit}'
 }
 
-log_msg "开始安装 code-server"
-cd "${wizard_work_path}" || {
-    log_msg "无法进入 ${wizard_work_path}"
-    exit 1
-}
-
-# 检查所有匹配的压缩包放数组,且只要数组的第一个文件
-files=("${wizard_work_path}"/code-server-*-linux-${ARCH}.tar.gz)
-if [ -e "${files[0]}" ]; then
-    log_msg "发现压缩包: ${files[0]}"
-else
-    log_msg "目录中没有 code-server 压缩包"
-    download_latest || {
-        log_msg "下载最新版本失败"
-        exit 1
-    }
-fi
-
-log_msg "正在解压 code-server..."
-tar -xzf ${files[0]} || {
-    log_msg "解压失败"
-    exit 1
-}
-
-ExtractFloader="${wizard_work_path}/$(get_tar_topdir "${files[0]}")"
-log_msg "code-server 完成解压，文件目录路径：${ExtractFloader}"
-patch_product_json "${ExtractFloader}/lib/vscode/product.json"
-
 log_msg "code-server 安装到：$INSTALL_TARGETDIR..."
-sudo mv "$ExtractFloader" "$INSTALL_TARGETDIR" || {
-    log_msg "移动文件失败"
-    exit 1
-}
 
-sudo chmod -R a+rX "$INSTALL_TARGETDIR"
-sudo ln -s /opt/code-server/bin/code-server /usr/local/bin/coder
+sudo rsync -a /home/abc/DevProject/code-server/release/ /opt/code-server
 
-log_msg "正在创建数据目录..."
+log_msg "创建 code-server 应用目录..."
 mkdir -p "${DATA_PATH}/code-server"
+mkdir -p "${DATA_PATH}/.config/code-server"
+
+log_msg "创建 code-server 配置文件..."
+sudo cat > "${DATA_PATH}/.config/code-server/config.yaml" <<EOF
+user-data-dir: /var/apps/coder/shares/coder/code-server
+auth: none
+cert: false
+EOF
+
 sudo chown -R 1000:1001 "${DATA_PATH}"
+
+
+
 
 log_msg "正在创建 code-server 服务..."
 sudo tee "/etc/systemd/system/code-server.service" > /dev/null <<EOF
@@ -128,25 +107,19 @@ Group=1001
 Restart=always
 RestartSec=3
 
-ExecStart=/opt/code-server/lib/node /opt/code-server/lib/vscode/out/server-main.js \
-    --socket-path ${TRIM_APPDEST}/code-server.sock \
+ExecStart=/opt/code-server/bin/code-server \
+    --socket ${TRIM_APPDEST}/code-server.sock \
     --server-base-path /app/coder \
-    --without-connection-token \
-    --accept-server-license-terms \
-    --server-data-dir ${DATA_PATH}/code-server \
-    --default-folder ${wizard_work_path}
+    --config ${DATA_PATH}/.config/code-server/config.yaml \
+    ${wizard_work_path}
 
 [Install]
 WantedBy=multi-user.target
 EOF
 
-# 覆写配置,让桌面vscode可以remote connect
-echo "AllowTcpForwarding yes" | sudo tee /etc/ssh/sshd_config.d/trim_sshd.conf
-
 # 启动服务
 sudo systemctl daemon-reload
 sudo systemctl enable code-server.service
-sudo systemctl restart sshd
 
 log_msg "code-server 安装完成。"
 exit 0
