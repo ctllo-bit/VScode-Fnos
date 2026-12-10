@@ -84,15 +84,17 @@ mkdir -p "${DATA_PATH}/.config/code-server"
 
 log_msg "创建 code-server 配置文件..."
 sudo cat > "${DATA_PATH}/.config/code-server/config.yaml" <<EOF
+trusted-origins:
+  - "*.fnos.net"
+  - "*.5ddd.com"
+  - "192.168.100.243:5666"
+  - "192.168.100.243:5667"
 user-data-dir: /var/apps/coder/shares/coder/code-server
 auth: none
 cert: false
 EOF
 
 sudo chown -R 1000:1001 "${DATA_PATH}"
-
-
-
 
 log_msg "正在创建 code-server 服务..."
 sudo tee "/etc/systemd/system/code-server.service" > /dev/null <<EOF
@@ -108,7 +110,7 @@ Restart=always
 RestartSec=3
 
 ExecStart=/opt/code-server/bin/code-server \
-    --socket ${TRIM_APPDEST}/code-server.sock \
+    --socket-path ${TRIM_APPDEST}/code-server.sock \
     --server-base-path /app/coder \
     --config ${DATA_PATH}/.config/code-server/config.yaml \
     ${wizard_work_path}
