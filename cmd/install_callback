@@ -1,6 +1,7 @@
 #!/bin/bash
 DATA_PATH="${TRIM_DATA_SHARE_PATHS%%:*}"
 INSTALL_TARGETDIR="/opt/code-server"
+INSTALL_LOCALPATH="${TRIM_APPDEST}"
 
 log_msg() {
     echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "${DATA_PATH}/info.log"
@@ -74,21 +75,55 @@ get_tar_topdir() {
         awk -F '/' 'NF > 1 && $1 != "" {print $1; exit}'
 }
 
-log_msg "code-server 安装到：$INSTALL_TARGETDIR..."
+log_msg "开始安装 code-server"
+cd "${INSTALL_LOCALPATH}" || {
+    log_msg "无法进入 ${INSTALL_LOCALPATH}"
+    exit 1
+}
 
-sudo rsync -a /home/abc/DevProject/code-server/release/ /opt/code-server
+# 检查所有匹配的压缩包放数组,且只要数组的第一个文件
+files=("${INSTALL_LOCALPATH}"/code-server-*-linux-${ARCH}.tar.gz)
+if [ -e "${files[0]}" ]; then
+    log_msg "发现压缩包: ${files[0]}"
+else
+    log_msg "目录中没有 code-server 压缩包"
+    download_latest || {
+        log_msg "下载最新版本失败"
+        exit 1
+    }
+fi
+
+log_msg "正在解压 code-server..."
+tar -xzf ${files[0]} || {
+    log_msg "解压失败"
+    exit 1
+}
+
+ExtractFloader="${INSTALL_LOCALPATH}/$(get_tar_topdir "${files[0]}")"
+log_msg "code-server 完成解压，文件目录路径：${ExtractFloader}"
+patch_product_json "${ExtractFloader}/lib/vscode/product.json"
+
+log_msg "code-server 安装到：$INSTALL_TARGETDIR..."
+sudo mv "$ExtractFloader" "$INSTALL_TARGETDIR" || {
+    log_msg "移动文件失败"
+    exit 1
+}
+
+sudo chmod -R a+rX "$INSTALL_TARGETDIR"
+sudo ln -s /opt/code-server/bin/code-server /usr/local/bin/coder
 
 log_msg "创建 code-server 应用目录..."
 mkdir -p "${DATA_PATH}/code-server"
 mkdir -p "${DATA_PATH}/.config/code-server"
 
 log_msg "创建 code-server 配置文件..."
+INTERNAL_IP=$(hostname -I | awk '{print $1}')
 sudo cat > "${DATA_PATH}/.config/code-server/config.yaml" <<EOF
 trusted-origins:
   - "*.fnos.net"
   - "*.5ddd.com"
-  - "192.168.100.243:5666"
-  - "192.168.100.243:5667"
+  - "${INTERNAL_IP}:5666"
+  - "${INTERNAL_IP}:5667"
 user-data-dir: /var/apps/coder/shares/coder/code-server
 auth: none
 cert: false
@@ -119,9 +154,13 @@ ExecStart=/opt/code-server/bin/code-server \
 WantedBy=multi-user.target
 EOF
 
+# 覆写配置,让桌面vscode可以remote connect
+echo "AllowTcpForwarding yes" | sudo tee /etc/ssh/sshd_config.d/trim_sshd.conf
+
 # 启动服务
 sudo systemctl daemon-reload
 sudo systemctl enable code-server.service
+sudo systemctl restart sshd
 
 log_msg "code-server 安装完成。"
 exit 0
