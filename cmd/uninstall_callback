@@ -1,5 +1,6 @@
 #!/bin/bash
 LOG_FILE="${TRIM_DATA_SHARE_PATHS%%:*}/info.log"
+TARGET_DIR="/opt/code-server"
 
 ### This script is called after the user installs the application.
 log_msg() {
@@ -24,7 +25,6 @@ if [ -L "/usr/local/bin/coder" ]; then
 fi
 
 # 删除安装目录
-TARGET_DIR="/opt/code-server"
 if [ -d "$TARGET_DIR" ]; then
     log_msg "删除安装目录 $TARGET_DIR..."
     sudo rm -rf "$TARGET_DIR"

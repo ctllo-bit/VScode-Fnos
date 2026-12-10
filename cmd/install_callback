@@ -71,8 +71,8 @@ download_latest() {
 }
 # 获取tar包的顶层目录名称
 get_tar_topdir() {
-    tar -tzf "$1" |
-        awk -F '/' 'NF > 1 && $1 != "" {print $1; exit}'
+    tar -tf "$1" 2>/dev/null |
+        awk -F/ 'NF > 1 && $1 != "" {print $1; exit}'
 }
 
 log_msg "开始安装 code-server"
@@ -82,7 +82,7 @@ cd "${INSTALL_LOCALPATH}" || {
 }
 
 # 检查所有匹配的压缩包放数组,且只要数组的第一个文件
-files=("${INSTALL_LOCALPATH}"/code-server-*-linux-${ARCH}.tar.gz)
+files=("${INSTALL_LOCALPATH}"/code-server-*-linux-${ARCH}.tar.*)
 if [ -e "${files[0]}" ]; then
     log_msg "发现压缩包: ${files[0]}"
 else
@@ -94,7 +94,7 @@ else
 fi
 
 log_msg "正在解压 code-server..."
-tar -xzf ${files[0]} || {
+tar -xf ${files[0]} || {
     log_msg "解压失败"
     exit 1
 }
@@ -102,6 +102,7 @@ tar -xzf ${files[0]} || {
 ExtractFloader="${INSTALL_LOCALPATH}/$(get_tar_topdir "${files[0]}")"
 log_msg "code-server 完成解压，文件目录路径：${ExtractFloader}"
 patch_product_json "${ExtractFloader}/lib/vscode/product.json"
+rm -f ${files[0]}
 
 log_msg "code-server 安装到：$INSTALL_TARGETDIR..."
 sudo mv "$ExtractFloader" "$INSTALL_TARGETDIR" || {
@@ -116,14 +117,20 @@ log_msg "创建 code-server 应用目录..."
 mkdir -p "${DATA_PATH}/code-server"
 mkdir -p "${DATA_PATH}/.config/code-server"
 
-log_msg "创建 code-server 配置文件..."
+log_msg "获取内网 IP 地址及端口号，生成访问白名单配置..."
+
+CONF="/usr/trim/etc/network_gateway_setting.conf"
 INTERNAL_IP=$(hostname -I | awk '{print $1}')
+HTTP_PORT=$(jq -r '.schema.http.port'  "$CONF")
+HTTPS_PORT=$(jq -r '.schema.https.port' "$CONF")
+
+log_msg "生成 code-server 配置文件..."
 sudo cat > "${DATA_PATH}/.config/code-server/config.yaml" <<EOF
 trusted-origins:
   - "*.fnos.net"
   - "*.5ddd.com"
-  - "${INTERNAL_IP}:5666"
-  - "${INTERNAL_IP}:5667"
+  - "${INTERNAL_IP}:${HTTP_PORT}"
+  - "${INTERNAL_IP}:${HTTPS_PORT}"
 user-data-dir: /var/apps/coder/shares/coder/code-server
 auth: none
 cert: false

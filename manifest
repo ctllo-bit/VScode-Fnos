@@ -1,11 +1,11 @@
 appname               = coder
-version               = 1.0.2
-display_name          = coder
-desc                  = `<div>适配飞牛统一网关的原生root版本，采用Systemd挂载coder-server服务，可本地化终端，先在工作目录中上传code-server-*.tar.gz文件，然后安装此fpk即可。
+version               = 4.149.0
+display_name          = VScode
+desc                  = `<div>适配飞牛统一网关的原生root版本，采用Systemd挂载coder-server服务，可本地化终端/远程开发/编译源码等。
 </div>`
 arch                  = all
 source                = thirdparty
-maintainer            = coder
+maintainer            = code-server
 maintainer_url        = https://github.com/coder/code-server
 distributor           = ctllo-bit
 desktop_uidir         = ui

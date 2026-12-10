@@ -4,11 +4,7 @@
         "items": [
             {
                 "type": "tips",
-                "helpText": "若自定义工作目录，请修改下面路径，"
-            },
-            {
-                "type": "tips",
-                "helpText": "若离线安装，则在此目录中上传code-server-*.tar.gz文件，然后安装此fpk即可。"
+                "helpText": "若自定义工作目录，请修改下面路径。"
             },
             {
                 "type": "text",
