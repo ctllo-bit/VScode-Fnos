@@ -8,7 +8,19 @@
             "gatewaySocket": "code-server.sock",
             "gatewayPrefix": "/app/coder",
             "url": "/app/coder/",
-            "allUsers": false
+            "allUsers": false,
+            "feature": {
+                "app": {
+                    "navigationStyle": "custom",
+                    "navigationBarTextStyle": "auto",
+                    "navigationBarBackgroundColor": "auto",
+                    "statusBarStyle": "hidden",
+                    "backgroundColor": "auto",
+                    "pageOrientation": "auto",
+                    "desktopMode": "auto",
+                    "hideCopyLink": true
+                }
+            }
         },
         "coder.Application": {
             "title": "coder 外链版",
