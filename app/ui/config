@@ -1,14 +1,15 @@
 {
     ".url": {
-        "coder.main": {
+        "vscode.main": {
             "title": "coder 桌面版",
             "icon": "images/icon_{0}.png",
             "type": "iframe",
             "protocol": "",
-            "gatewaySocket": "code-server.sock",
-            "gatewayPrefix": "/app/coder",
-            "url": "/app/coder/",
+            "gatewaySocket": "vscode-server.sock",
+            "gatewayPrefix": "/app/vscode",
+            "url": "/app/vscode/",
             "allUsers": false,
+            "fileTypes": ["txt", "md", "json"],
             "feature": {
                 "app": {
                     "navigationStyle": "custom",
@@ -22,15 +23,16 @@
                 }
             }
         },
-        "coder.Application": {
+        "vscode.Application": {
             "title": "coder 外链版",
             "icon": "images/code_icon_{0}.png",
             "type": "url",
             "protocol": "",
-            "gatewaySocket": "code-server.sock",
-            "gatewayPrefix": "/app/coder",
-            "url": "/app/coder/",
-            "allUsers": false
+            "gatewaySocket": "vscode-server.sock",
+            "gatewayPrefix": "/app/vscode",
+            "url": "/app/vscode/",
+            "allUsers": false,
+            "fileTypes": ["txt", "md", "json"]
         }
     }
 }

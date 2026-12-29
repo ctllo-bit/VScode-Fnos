@@ -2,16 +2,16 @@
 
 case "$1" in
 start)
-    systemctl start code-server.service
+    systemctl start vscode-server.service
     exit 0
     ;;
 stop)
-    systemctl stop code-server.service
+    systemctl stop vscode-server.service
     exit 0
     ;;
 
 status)
-    if systemctl is-active --quiet code-server.service; then
+    if systemctl is-active --quiet vscode-server.service; then
         exit 0
     else
         exit 3

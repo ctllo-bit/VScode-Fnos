@@ -2,15 +2,18 @@
 
 .PHONY: build clean run
 
-APP_NAME = coder
+# 使用目标用户的登录环境，自动加载 nvm 等配置
+SUDO = sudo -u abc -H bash -lc
+APP_NAME = vscode
 FPK_FILE = $(APP_NAME).fpk
 
 clean:
 	@echo "==> 正在清理 fpk..."
 	@rm -f $(FPK_FILE)
 
+# 	@$(SUDO) 'cd ../Fygo_Vscode && make build'
 build:
-	@fnpack build --nosign
+	@$(SUDO) 'cd "$(CURDIR)" && fnpack build'
 	@echo "==> 打包完成!"
 
 # 打包 → 卸载旧版本 → 安装新版本 → 清理安装包

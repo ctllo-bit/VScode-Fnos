@@ -4,12 +4,12 @@
         "shares":
         [
             {
-                "name": "coder",
+                "name": "VScode-oss",
                 "permission":
                 {
                     "rw":
                     [
-                        "coder"
+                        "vscode"
                     ]
                 }
             }

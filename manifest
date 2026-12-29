@@ -1,12 +1,12 @@
-appname               = coder
-version               = 4.149.0
+appname               = vscode
+version               = 1.152.0
 display_name          = VScode
-desc                  = `<div>适配飞牛统一网关的原生root版本，采用Systemd挂载coder-server服务，可本地化终端/远程开发/编译源码等。
+desc                  = `<div>适配飞牛统一网关的原生root版本，采用Systemd挂载vscode-server服务，可本地化终端/远程开发/编译源码等。
 </div>`
 arch                  = all
 source                = thirdparty
-maintainer            = code-server
-maintainer_url        = https://github.com/coder/code-server
+maintainer            = Microsoft
+maintainer_url        = https://github.com/microsoft/vscode/
 distributor           = ctllo-bit
 desktop_uidir         = ui
-desktop_applaunchname = coder.Application
+desktop_applaunchname = vscode.Application

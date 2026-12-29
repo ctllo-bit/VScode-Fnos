@@ -1,27 +1,27 @@
 #!/bin/bash
 LOG_FILE="${TRIM_DATA_SHARE_PATHS%%:*}/info.log"
-TARGET_DIR="/opt/code-server"
+TARGET_DIR="/opt/code-server-oss"
 
 ### This script is called after the user installs the application.
 log_msg() {
     echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> ${LOG_FILE}
 }
 
-log_msg "开始卸载 code-server..."
+log_msg "开始卸载 vscode-server..."
 
-if systemctl is-enabled --quiet code-server.service; then
-    log_msg "禁用 code-server 服务..."
-    sudo systemctl disable code-server.service 2>/dev/null
+if systemctl is-enabled --quiet vscode-server.service; then
+    log_msg "禁用 vscode-server 服务..."
+    sudo systemctl disable vscode-server.service 2>/dev/null
 fi
 
 # 移除 Systemd 服务文件
-sudo rm -f /etc/systemd/system/code-server.service
+sudo rm -f /etc/systemd/system/vscode-server.service
 sudo systemctl daemon-reload
 
 # 移除二进制软链接
-if [ -L "/usr/local/bin/coder" ]; then
-    log_msg "移除二进制软链接 /usr/local/bin/coder..."
-    sudo rm /usr/local/bin/coder
+if [ -L "/usr/local/bin/code-oss" ]; then
+    log_msg "移除二进制软链接 /usr/local/bin/code-oss..."
+    sudo rm /usr/local/bin/code-oss
 fi
 
 # 删除安装目录
