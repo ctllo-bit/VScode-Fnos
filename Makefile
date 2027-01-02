@@ -13,6 +13,7 @@ clean:
 
 # 	@$(SUDO) 'cd ../Fygo_Vscode && make build'
 build:
+#@$(SUDO) 'cd ../Fygo_Vscode && make build'
 	@$(SUDO) 'cd "$(CURDIR)" && fnpack build'
 	@echo "==> 打包完成!"
 
